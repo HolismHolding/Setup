@@ -43,10 +43,7 @@ Install() {
 
 function IsFullStackDeveloper()
 {
-    if [[ "$DeveloperRole" == "FullStack" ]]; then
-        return 0;
-    fi
-    return 1;
+    [[ "${DeveloperRole:-}" == "FullStack" ]]
 }
 
 function ConfigureApt()
@@ -531,22 +528,6 @@ function PullImages()
     fi
 }
 
-function SetDeveloperRole()
-{
-    if ! [ "$( cat /etc/bash.bashrc | grep DeveloperRole )" ];
-    then
-        Divide
-        Info "What is your role as a developer? (If you are a front-end developer, press Enter)"
-        Divide
-        read Role
-        if [ $Role ]; then
-            echo "export DeveloperRole='$Role' " >> /etc/bash.bashrc
-        else
-            echo "export DeveloperRole='FrontEnd' " >> /etc/bash.bashrc
-        fi
-    fi
-}
-
 function PreventDimmingAndSleeping()
 {
     gsettings set org.gnome.settings-daemon.plugins.power ambient-enabled false
@@ -619,8 +600,6 @@ ConfigureGitToSignCommitsUsingSsh() {
     git config --global gpg.format ssh
     git config --global user.signingkey ~/.ssh/id_ed25519
 }
-
-# SetDeveloperRole
 
 sudo echo ""
 cd /Temp
