@@ -1,0 +1,36 @@
+#!/bin/bash
+
+set -e
+. Load
+set -o pipefail
+
+PortableSpeedtest="$HOME/.local/bin/ookla-speedtest"
+if [[ ! -x "$PortableSpeedtest" ]]; then
+    case "$(uname -s):$(uname -m)" in
+        Linux:x86_64) Architecture=x86_64 ;;
+        Linux:aarch64) Architecture=aarch64 ;;
+        *)
+            Error "Ookla Speedtest CLI bootstrap does not support this platform."
+            exit 1
+            ;;
+    esac
+
+    PortableDirectory="${PortableSpeedtest%/*}"
+    mkdir -p "$PortableDirectory"
+    TemporaryBinary="$(mktemp "$PortableDirectory/.ookla-speedtest.XXXXXXXX")"
+    trap 'if [[ -f "$TemporaryBinary" ]]; then unlink "$TemporaryBinary"; fi' EXIT
+
+    DownloadUrl="https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-$Architecture.tgz"
+    if ! curl -fsSL --connect-timeout 10 --max-time 60 "$DownloadUrl" |
+        tar -xzO speedtest > "$TemporaryBinary"; then
+        Error "Could not download Ookla Speedtest CLI."
+        exit 1
+    fi
+    chmod 0755 "$TemporaryBinary"
+    if ! "$TemporaryBinary" --version >/dev/null; then
+        Error "Downloaded Ookla Speedtest CLI could not run."
+        exit 1
+    fi
+    mv -T -- "$TemporaryBinary" "$PortableSpeedtest"
+    trap - EXIT
+fi

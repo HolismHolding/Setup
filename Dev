@@ -613,6 +613,7 @@ Install code InstallVsCode
 InstallVsCodeExtensionRemoteContainers
 InstallVsCodeExtensionCodeSpellChecker
 Install git InstallGit
+/HolismHolding/Setup/InstallSpeedtest || Warning "Failed to install Ookla Speedtest CLI"
 Install gh InstallGitHubCli
 Install docker InstallDocker
 Install rustdesk InstallRustDesk
