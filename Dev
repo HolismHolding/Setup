@@ -682,6 +682,11 @@ if [[ -d /HolismHolding/Commands/ConfigVsCode ]]; then
 fi
 
 CloneInfra
+if [[ ! -e /HolismHolding/Policies/.git ]]; then
+    git clone --depth 1 git@github.com:HolismHolding/Policies /HolismHolding/Policies
+fi
+Install node InstallNode
+node /HolismHolding/Policies/generateAgents.js
 # PullImages
 # SetDockerPermissions
 # Warning "IMPORTANT => RESTART YOUR SYSTEM"
