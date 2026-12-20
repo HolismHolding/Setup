@@ -10,15 +10,15 @@
 
 ---
 
-## Ubuntu Desktop 24.04 LTS
+## Ubuntu Desktop LTS
 
 ### Download
 
-Download the latest **Ubuntu Desktop 24.04 LTS** ISO from the [official Ubuntu 24.04 releases page](https://releases.ubuntu.com/24.04/). Select the **Desktop image for 64-bit PC (AMD64)** marked **standard download**.
+Download the [Ubuntu Desktop LTS ISO](https://ubuntu.com/download/desktop) for AMD64.
 
 ### Create a bootable USB drive
 
-Use a USB drive with at least 12 GB of capacity, as recommended in the [Ubuntu installation guide](https://ubuntu.com/tutorials/install-ubuntu-desktop).
+Check the [Ubuntu installation guide](https://ubuntu.com/tutorials/install-ubuntu-desktop) for the required USB drive capacity.
 
 > **Warning:** Flashing the USB drive erases its contents. Back up its files before continuing.
 
@@ -60,16 +60,18 @@ If access is blocked, see the team's [Internet guide](https://github.com/HolismH
 
 ---
 
-- Install the software using our installation script
-    - `sudo mkdir - p /Temp`
-    - `sudo chmod 777 /Temp`
-    - `cd /Temp`
-    - `wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Dev -O Setup`
-    - `sudo chmod 777 Setup`
-    - `sudo ./Setup`
-    - `./Setup`
-    - `sudo ./Setup`
-    - Run our `./Setup` command once with `sudo`, and once without it. It's idempotent.
+## Automated Setup
+
+Run as `dev` in a terminal.
+
+```bash
+sudo mkdir -p /Temp &&
+sudo chmod 777 /Temp &&
+cd /Temp &&
+wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Dev -O Setup &&
+sudo chmod 777 Setup &&
+bash Setup
+```
 
 - Docker
     - In case of permission denied
