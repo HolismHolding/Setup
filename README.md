@@ -122,9 +122,10 @@ micro /LocalSecrets/GitHubAccessToken
 | --- | --- | --- | --- | --- | --- | --- |
 | Width (px) | 360 | 640 | 768 | 1024 | 1280 | 1536 |
 
-- VS Code
-    - DO NOT turn on the sync
-    - **DO NOT** install any other extensions on VS Code
+## VS Code
+
+- Keep **Settings Sync** off.
+- Do not install additional extensions.
 
 - RustDesk
     - Settings
