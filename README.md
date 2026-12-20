@@ -131,16 +131,22 @@ micro /LocalSecrets/GitHubAccessToken
 
 In **Settings → Network**, set both **ID server** and **Relay server** to `iranrustdesk.ir`.
 
-- Clone
-    - `sudo mkdir /HolismHolding`
-    - `sudo chmod 777 /HolismHolding`
-    - `cd /HolismHolding`
-    - `git clone git@github.com:HolismHolding/Commands`
-    - `git clone git@github.com:HolismHolding/Scripts`
-    - `git clone git@github.com:HolismHolding/Setup`
-    - `Install`
-    - `Update`
-    - `RecloneHolism`
+## Clone
+
+Open a new terminal and run the following commands.
+
+```bash
+sudo mkdir -p /HolismHolding
+sudo chmod 777 /HolismHolding
+cd /HolismHolding
+git clone git@github.com:HolismHolding/Commands
+git clone git@github.com:HolismHolding/Scripts
+git clone git@github.com:HolismHolding/Setup
+Install
+Update
+```
+
+**Back up local work before running `RecloneHolism`.** It deletes repositories under `/HolismHolding` except `Commands` and `Scripts`, then clones them again.
 
 ---
 
