@@ -10,51 +10,56 @@
 
 ---
 
-- OS (Ubuntu)
-    - Only 24.04.1 LTS
-    - Only from [ubunto.com](https://ubuntu.com/download/desktop/thank-you?version=24.04.1&architecture=amd64&lts=true)
-    - Create a bootable image
-        - using [balenaEtcher](https://ubuntu.com/tutorials/install-ubuntu-desktop#3-create-a-bootable-usb-stick)
-            - Download `.deb` file from the latest release on the [GitHub release page](https://github.com/balena-io/etcher/releases/)
-    - Boot from your bootable USB
-        - Usually Escape, F1, or Delete keys are used to enter BIOS
-    - Choose **Install Ubuntu**
-        - Select English (US)
-    - No change in **Accessibility in Ubuntu**
-    - Keyboard layout
-        - English (US)
-        - Keyboard variant
-          - English (US)
-    - DO NOT Connect to the Internet
-        - Reason: faster installation and async update after installation
-    - Choose **Install Ubuntu**
-    - Choose **Interactive Installation**
-    - Choose **Default selection**
-    - Select none in **Install recommended proprietary software**
-    - Choose **Erase disk and install Ubuntu**
-        - Always be ready to lose your machine
-        - Advanced features
-            - None
-    - User name = dev (all lowercase)
-    - Computer name = local (all lowercase)
-        - This means that your prompt would become `dev@local:` (all lowercase)
-    - Do not change the username
-    - Set password to 100 (you will be asked for it frequently)
-    - **CHOOSE** Require my password to login
-    - Where are you?
-        - Choose Tehran
-        - Press **Continue**
-    - Hit **Install**
-    - Wait for the installation
-    - Hit **Restart now**
-    - Remove flash and hit Enter
-    - Login
-    - Hit **Next**
-    - Do not **Enable Ubuntu Pro**
-        - Select **Skip for now**
-    - **DO NOT** help Ubuntu
-        - Select **No, don't share system data**
-    - Hit **Finish**
+## Ubuntu Desktop 24.04 LTS
+
+### Download
+
+Download the latest **Ubuntu Desktop 24.04 LTS** ISO from the [official Ubuntu 24.04 releases page](https://releases.ubuntu.com/24.04/). Select the **Desktop image for 64-bit PC (AMD64)** marked **standard download**.
+
+### Installation
+
+- Create a bootable image
+    - using [balenaEtcher](https://ubuntu.com/tutorials/install-ubuntu-desktop#3-create-a-bootable-usb-stick)
+        - Download `.deb` file from the latest release on the [GitHub release page](https://github.com/balena-io/etcher/releases/)
+- Boot from your bootable USB
+    - Usually Escape, F1, or Delete keys are used to enter BIOS
+- Choose **Install Ubuntu**
+    - Select English (US)
+- No change in **Accessibility in Ubuntu**
+- Keyboard layout
+    - English (US)
+    - Keyboard variant
+      - English (US)
+- DO NOT Connect to the Internet
+    - Reason: faster installation and async update after installation
+- Choose **Install Ubuntu**
+- Choose **Interactive Installation**
+- Choose **Default selection**
+- Select none in **Install recommended proprietary software**
+- Choose **Erase disk and install Ubuntu**
+    - Always be ready to lose your machine
+    - Advanced features
+        - None
+- User name = dev (all lowercase)
+- Computer name = local (all lowercase)
+    - This means that your prompt would become `dev@local:` (all lowercase)
+- Do not change the username
+- Set password to 100 (you will be asked for it frequently)
+- **CHOOSE** Require my password to login
+- Where are you?
+    - Choose Tehran
+    - Press **Continue**
+- Hit **Install**
+- Wait for the installation
+- Hit **Restart now**
+- Remove flash and hit Enter
+- Login
+- Hit **Next**
+- Do not **Enable Ubuntu Pro**
+    - Select **Skip for now**
+- **DO NOT** help Ubuntu
+    - Select **No, don't share system data**
+- Hit **Finish**
 
 ---
 
