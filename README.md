@@ -12,51 +12,46 @@
 
 ## Ubuntu Desktop LTS
 
-### Download
+Download [Ubuntu Desktop LTS](https://ubuntu.com/download/desktop) (AMD64).
 
-Download the [Ubuntu Desktop LTS ISO](https://ubuntu.com/download/desktop) for AMD64.
+### Bootable USB
 
-### Create a bootable USB drive
-
-Check the [Ubuntu installation guide](https://ubuntu.com/tutorials/install-ubuntu-desktop) for the required USB drive capacity.
-
-> **Warning:** Flashing the USB drive erases its contents. Back up its files before continuing.
-
-1. Download [balenaEtcher](https://etcher.balena.io/) for your current operating system and open it.
-2. Insert the USB drive and select the downloaded Ubuntu ISO in Etcher.
-3. Select the USB drive as the target. Check its name and capacity before clicking **Flash!**
-4. Wait for validation to finish, then safely eject the drive.
+1. Check the [USB requirements](https://ubuntu.com/tutorials/install-ubuntu-desktop). Back up the USB drive. Flashing erases it.
+2. Open [balenaEtcher](https://etcher.balena.io/) and select the Ubuntu ISO.
+3. Select the USB drive, check its name and capacity, then click **Flash!**
+4. Eject the drive after validation.
 
 ### Install Ubuntu
 
-1. Insert the USB drive into the development machine and restart it. If the installer does not start, open the boot menu during startup (usually **F12**) and select the USB drive.
-2. Select **English**, keep the default accessibility settings, and choose **English (US)** for both the keyboard layout and variant.
-3. Stay offline during installation. Connect to the network after the first login.
-4. Choose **Install Ubuntu**, then **Interactive installation** and **Default selection**. Leave the optional proprietary software unchecked.
-
-> **Warning:** The next step erases all partitions, operating systems, and files on the selected disk. Continue only on a dedicated development machine after verifying your backup. Stop if you need to keep any existing partitions.
-
-5. Choose **Erase disk and install Ubuntu**. Verify the target disk by model and capacity. Leave **Advanced features** set to **None**.
-6. Set the username to `dev` and the computer name to `local`, both lowercase. Choose a strong, unique password and enable **Require my password to log in**.
-7. Select **Tehran** as the time zone. Review the disk and installation settings before clicking **Install**.
-8. When installation finishes, choose **Restart now**. Remove the USB drive when prompted and press **Enter**.
+1. Boot from the USB drive. Use the boot menu if needed (usually **F12**).
+2. Select **English** and keep the default accessibility settings.
+3. Set both keyboard layout and variant to **English (US)**.
+4. Stay offline until first login.
+5. Choose **Install Ubuntu** → **Interactive installation** → **Default selection**.
+6. Skip proprietary software.
+7. **Back up your files and verify the disk model and capacity. The next step erases the entire disk.**
+8. Select **Erase disk and install Ubuntu**. Leave **Advanced features** at **None**.
+9. Use `dev` for the username and `local` for the computer name.
+10. Set a strong, unique password and require it at login.
+11. Select **Tehran**, review the settings, then select **Install**.
+12. Select **Restart now**. When prompted, remove the USB drive and press **Enter**.
 
 ### First login
 
 1. Sign in as `dev` and select **Next**.
-2. Select **Skip for now** on the Ubuntu Pro screen.
-3. Choose **No, don't share system data**, then select **Finish**.
+2. Skip Ubuntu Pro.
+3. Select **No, don't share system data** → **Finish**.
 
 ---
 
-## Internet Configuration
+## Internet
 
-1. Connect to Wi-Fi or Ethernet.
-2. Follow the [Shecan instructions for Ubuntu](https://shecan.ir/tutorials/) to configure DNS on the active connection. Alternatives include [403](https://403.online/) and [Filtershekan](https://filtershekan.sbs/).
-3. Disconnect and reconnect to apply the DNS settings.
-4. Open the [setup script](https://raw.githubusercontent.com/HolismHolding/Setup/main/Dev) in your browser. Confirm that the file starts with `#!/bin/bash` before continuing.
+1. Connect via Wi-Fi or Ethernet.
+2. Set up [Shecan](https://shecan.ir/tutorials/), [403](https://403.online/), or [Filtershekan](https://filtershekan.sbs/).
+3. Disconnect and reconnect.
+4. Open the [setup script](https://raw.githubusercontent.com/HolismHolding/Setup/main/Dev). Check that it starts with `#!/bin/bash`.
 
-If access is blocked, see the team's [Internet guide](https://github.com/HolismHolding/Docs/blob/main/Holding/Internet.md) for additional options.
+For connection issues, see the [Internet guide](https://github.com/HolismHolding/Docs/blob/main/Holding/Internet.md).
 
 ---
 
