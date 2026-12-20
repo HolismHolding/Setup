@@ -112,28 +112,15 @@ micro /LocalSecrets/GitHubAccessToken
 
 3. Paste only the token and save.
 
-- Chrome
-    - Do not send crash reports
-    - Sign in
-    - Extensions
-        - JSONViewer
-        - Grammarly
-        - React Developer Tools
-    - Add breakpoints
-        - These numbers are for width
-        - Leave the height as the default value
-        - 1. xs (360)
-        - 2. sm (640)
-        - 3. md (768)
-        - 4. lg (1024)
-        - 5. xl (1280)
-        - 6. xxl (1536)
-    - If you prefer dark mode, you can make all sites appear dark:
-        - chrome://flags
-        - Search for dark
-        - Set to `enabled`
-        - Relaunch
-        - Or install the [Dark Reader](https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh?hl=en&pli=1) extension
+## Chrome
+
+1. Disable crash reporting and sign in.
+2. Install JSONViewer, Grammarly, and React Developer Tools.
+3. In DevTools, add these screen widths. Keep the default height.
+
+| Breakpoint | xs | sm | md | lg | xl | xxl |
+| --- | --- | --- | --- | --- | --- | --- |
+| Width (px) | 360 | 640 | 768 | 1024 | 1280 | 1536 |
 
 - VS Code
     - DO NOT turn on the sync
