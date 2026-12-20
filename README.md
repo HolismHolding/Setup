@@ -49,11 +49,17 @@ Use a USB drive with at least 12 GB of capacity, as recommended in the [Ubuntu i
 
 ---
 
-- Connect to WiFi
-- Setup [shecan.ir](https://shecan.ir/tutorials/)
-    - Disconnect & reconnect the WiFi
-    - Alternatively you can use https://403.online/
-    - Or you can check https://filtershekan.sbs/
+## Internet Configuration
+
+1. Connect to Wi-Fi or Ethernet.
+2. Follow the [Shecan instructions for Ubuntu](https://shecan.ir/tutorials/) to configure DNS on the active connection. Alternatives include [403](https://403.online/) and [Filtershekan](https://filtershekan.sbs/).
+3. Disconnect and reconnect to apply the DNS settings.
+4. Open the [setup script](https://raw.githubusercontent.com/HolismHolding/Setup/main/Dev) in your browser. Confirm that the file starts with `#!/bin/bash` before continuing.
+
+If access is blocked, see the team's [Internet guide](https://github.com/HolismHolding/Docs/blob/main/Holding/Internet.md) for additional options.
+
+---
+
 - Install the software using our installation script
     - `sudo mkdir - p /Temp`
     - `sudo chmod 777 /Temp`
