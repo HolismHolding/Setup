@@ -136,7 +136,6 @@ function InstallRclone() {
 function InstallGit() {
     sudo apt-get install -y git
     git config --global init.defaultBranch main
-    git config core.filemode true
 }
 
 function InstallGitHubCli() {
@@ -560,13 +559,6 @@ function IncreaseLimits()
     Success "Increased Limits"
 }
 
-function CloneInfra()
-{
-    if [ ! -d /HolismHolding ]; then
-        Clone HolismHolding
-    fi
-}
-
 function PullImages()
 {
     if ( docker image ls | grep site 1>/dev/null ); then
@@ -681,6 +673,27 @@ ConfigureGitToSignCommitsUsingSsh() {
     git config --global user.signingkey ~/.ssh/id_ed25519
 }
 
+ConfigureRepositories() {
+    local root=/HolismHolding
+    if [[ ! -r "$root/Commands/Load" || ! -d "$root/Scripts/Python" || ! -f "$root/Setup/Dev" ]]; then
+        Info "Run Install after cloning Commands, Scripts and Setup."
+        return 0
+    fi
+
+    local -x PATH="$PATH:$root/Commands"
+    "$root/Setup/InstallSpeedtest" || Warning "Failed to install Ookla Speedtest CLI"
+    ConfigurePythonCore
+
+    if [[ -x "$root/Commands/ConfigVsCode" && -r "$root/Infra/VsCode/Settings.json" ]]; then
+        "$root/Commands/ConfigVsCode"
+    fi
+
+    if [[ ! -e "$root/Policies/.git" ]]; then
+        git clone --depth 1 git@github.com:HolismHolding/Policies "$root/Policies"
+    fi
+    node "$root/Policies/generateAgents.js"
+}
+
 sudo echo ""
 cd /Temp
 Divide
@@ -693,7 +706,6 @@ Install code InstallVsCode
 InstallVsCodeExtensionRemoteContainers
 InstallVsCodeExtensionCodeSpellChecker
 Install git InstallGit
-/HolismHolding/Setup/InstallSpeedtest || Warning "Failed to install Ookla Speedtest CLI"
 Install gh InstallGitHubCli
 InstallDocker || { Error "Docker setup failed"; exit 1; }
 Install rustdesk InstallRustDesk
@@ -754,19 +766,10 @@ PreventMultiWorkspaces
 TurnOffAutomaticScreenLock
 SetThousandsSeparatorToCalculator
 SetTimeZone
-ConfigurePythonCore
 ConfigureGitToSignCommitsUsingSsh
 EnableDnd
-if [[ -d /HolismHolding/Commands/ConfigVsCode ]]; then
-    /HolismHolding/Commands/ConfigVsCode
-fi
-
-CloneInfra
-if [[ ! -e /HolismHolding/Policies/.git ]]; then
-    git clone --depth 1 git@github.com:HolismHolding/Policies /HolismHolding/Policies
-fi
 Install node InstallNode
-node /HolismHolding/Policies/generateAgents.js
+ConfigureRepositories
 # PullImages
 # SetDockerPermissions
 # Warning "IMPORTANT => RESTART YOUR SYSTEM"
