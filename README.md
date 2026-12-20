@@ -1,11 +1,12 @@
 # Dev Setup
 
-- Hardware
-    - RAM => At least 16 GB
-    - Disk => SSD (the lower, the better => 128 GB)
-        - If your disk is HDD, please change it
-    - CPU => at least 4 cores
-        - 16 cores are the best
+## Hardware Requirements
+
+| Component | Minimum requirement | Recommended |
+| --- | --- | --- |
+| CPU | 4 cores | 16 cores |
+| RAM | 16 GB | 32 GB |
+| Storage | 128 GB SSD | 256 GB M.2 NVMe SSD |
 
 ---
 
