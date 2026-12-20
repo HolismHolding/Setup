@@ -148,19 +148,99 @@ function InstallGitHubCli() {
     sudo apt-get install -y gh
 }
 
-function InstallDocker() {
-    sudo apt-get update
-    sudo apt-get install -y ca-certificates curl
-    sudo install -m 0755 -d /etc/apt/keyrings
-    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-    sudo chmod a+r /etc/apt/keyrings/docker.asc
-    echo \
-    "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
-    $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | \
-    sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-    sudo apt-get update
-    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+DockerReady() {
+    systemctl is-active --quiet docker &&
+        sudo docker info >/dev/null &&
+        docker compose version >/dev/null &&
+        docker buildx version >/dev/null
 }
+
+# Each source registers its package attempts and one verified key download.
+DockerOfficial() {
+    local url=https://download.docker.com/linux/ubuntu
+    repositories+=("$url" "$url")
+    keyUrls+=("$url/gpg")
+}
+
+DockerTsinghua() {
+    local url=https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/ubuntu
+    repositories+=("$url")
+    keyUrls+=("$url/gpg")
+}
+
+DockerParspack() {
+    local url=https://repo.abrha.net/docker/ubuntu
+    repositories+=("$url")
+    keyUrls+=("$url/gpg")
+}
+
+DockerRoomeet() {
+    repositories+=(https://repo.roomeet.ir/mirror/download.docker.com/linux/ubuntu)
+    # Roomeet does not host the signing key.
+    keyUrls+=(https://mirror.atlantiscloud.ir/docker-ubuntu/gpg)
+}
+
+InstallDocker() (
+    if DockerReady; then
+        Success "Docker $Check"
+        return
+    fi
+
+    local -a repositories=() keyUrls=()
+    # Remove or comment out any line to disable that source.
+    DockerOfficial
+    DockerTsinghua
+    DockerParspack
+    DockerRoomeet
+
+    local key=/etc/apt/keyrings/docker.asc
+    local list=/etc/apt/sources.list.d/docker.list
+    local arch suite tmp repo
+    arch=$(dpkg --print-architecture) || return 1
+    suite=$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") || return 1
+    tmp=$(mktemp -d) || return 1
+    trap 'rm -rf -- "$tmp"' EXIT
+
+    if ! command -v curl >/dev/null || [[ ! -s /etc/ssl/certs/ca-certificates.crt ]]; then
+        sudo apt-get update && sudo apt-get install -y ca-certificates curl || return 1
+    fi
+
+    # Only trust the Docker signing key, even when downloading from the mirror.
+    local digest=1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570
+    if ! echo "$digest  $key" | sha256sum --check --status 2>/dev/null; then
+        local keyUrl
+        for keyUrl in "${keyUrls[@]}"; do
+            curl -fsSL --max-time 30 --retry 2 --retry-all-errors "$keyUrl" -o "$tmp/docker.asc" &&
+                echo "$digest  $tmp/docker.asc" | sha256sum --check --status && break
+            Warning "Could not verify Docker key from $keyUrl"
+        done
+        echo "$digest  $tmp/docker.asc" | sha256sum --check --status || return 1
+        sudo install -D -m 0644 "$tmp/docker.asc" "$key" || return 1
+    fi
+
+    # Test each source separately. Keep Ubuntu repositories available for dependencies.
+    mkdir "$tmp/sources" || return 1
+    local source
+    for source in /etc/apt/sources.list.d/*.{list,sources}; do
+        [[ -f "$source" && "$source" != "$list" ]] || continue
+        ln -s "$source" "$tmp/sources/" || return 1
+    done
+    for repo in "${repositories[@]}"; do
+        Info "Installing Docker from $repo"
+        printf 'deb [arch=%s signed-by=%s] %s %s stable\n' "$arch" "$key" "$repo" "$suite" > "$tmp/sources/docker.list" || return 1
+        if sudo apt-get -o Dir::Etc::sourcelist="$tmp/sources/docker.list" -o Dir::Etc::sourceparts=- \
+                -o APT::Get::List-Cleanup=false --error-on=any update &&
+            sudo apt-get -o Dir::Etc::sourceparts="$tmp/sources" install -y \
+                docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin; then
+            sudo install -m 0644 "$tmp/sources/docker.list" "$list" || return 1
+            DockerReady || { Error "Docker Engine, Compose or Buildx check failed"; return 1; }
+            Success "Docker $Check"
+            return
+        fi
+        Warning "Docker installation failed from $repo"
+    done
+    return 1
+)
 
 function InstallNode() {
     Info "Node here"
@@ -615,7 +695,7 @@ InstallVsCodeExtensionCodeSpellChecker
 Install git InstallGit
 /HolismHolding/Setup/InstallSpeedtest || Warning "Failed to install Ookla Speedtest CLI"
 Install gh InstallGitHubCli
-Install docker InstallDocker
+InstallDocker || { Error "Docker setup failed"; exit 1; }
 Install rustdesk InstallRustDesk
 Install anydesk InstallAnydesk
 Install simplescreenrecorder

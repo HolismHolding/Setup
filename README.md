@@ -68,15 +68,18 @@ sudo chmod 777 Setup &&
 bash Setup
 ```
 
-- Docker
-    - In case of permission denied
-        - test with `sudo` and make sure it works
-        - if it works with `sudo`, run these commands
-            - `sudo gpasswd -a $USER docker`
-            - `newgrp docker`
-            - `sudo groupadd docker`
-            - `sudo usermod -aG docker ${USER}`
-            - `sudo usermod -aG docker $USER`
+## Docker
+
+Run `docker ps`. If you get `permission denied` and `sudo docker ps` works, run:
+
+```bash
+sudo groupadd -f docker
+sudo usermod -aG docker "$USER"
+```
+
+Log out, log back in, and retry `docker ps`.
+
+The [docker group](https://docs.docker.com/engine/install/linux-postinstall/) grants root-level access.
 
 - Git
     - Generate keys and add your public key to GitHub
