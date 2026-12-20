@@ -127,11 +127,9 @@ micro /LocalSecrets/GitHubAccessToken
 - Keep **Settings Sync** off.
 - Do not install additional extensions.
 
-- RustDesk
-    - Settings
-        - Network
-            - ID server: iranrustdesk.ir
-            - Relay server: iranrustdesk.ir
+## RustDesk
+
+In **Settings → Network**, set both **ID server** and **Relay server** to `iranrustdesk.ir`.
 
 - Clone
     - `sudo mkdir /HolismHolding`
