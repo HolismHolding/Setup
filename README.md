@@ -16,50 +16,36 @@
 
 Download the latest **Ubuntu Desktop 24.04 LTS** ISO from the [official Ubuntu 24.04 releases page](https://releases.ubuntu.com/24.04/). Select the **Desktop image for 64-bit PC (AMD64)** marked **standard download**.
 
-### Installation
+### Create a bootable USB drive
 
-- Create a bootable image
-    - using [balenaEtcher](https://ubuntu.com/tutorials/install-ubuntu-desktop#3-create-a-bootable-usb-stick)
-        - Download `.deb` file from the latest release on the [GitHub release page](https://github.com/balena-io/etcher/releases/)
-- Boot from your bootable USB
-    - Usually Escape, F1, or Delete keys are used to enter BIOS
-- Choose **Install Ubuntu**
-    - Select English (US)
-- No change in **Accessibility in Ubuntu**
-- Keyboard layout
-    - English (US)
-    - Keyboard variant
-      - English (US)
-- DO NOT Connect to the Internet
-    - Reason: faster installation and async update after installation
-- Choose **Install Ubuntu**
-- Choose **Interactive Installation**
-- Choose **Default selection**
-- Select none in **Install recommended proprietary software**
-- Choose **Erase disk and install Ubuntu**
-    - Always be ready to lose your machine
-    - Advanced features
-        - None
-- User name = dev (all lowercase)
-- Computer name = local (all lowercase)
-    - This means that your prompt would become `dev@local:` (all lowercase)
-- Do not change the username
-- Set password to 100 (you will be asked for it frequently)
-- **CHOOSE** Require my password to login
-- Where are you?
-    - Choose Tehran
-    - Press **Continue**
-- Hit **Install**
-- Wait for the installation
-- Hit **Restart now**
-- Remove flash and hit Enter
-- Login
-- Hit **Next**
-- Do not **Enable Ubuntu Pro**
-    - Select **Skip for now**
-- **DO NOT** help Ubuntu
-    - Select **No, don't share system data**
-- Hit **Finish**
+Use a USB drive with at least 12 GB of capacity, as recommended in the [Ubuntu installation guide](https://ubuntu.com/tutorials/install-ubuntu-desktop).
+
+> **Warning:** Flashing the USB drive erases its contents. Back up its files before continuing.
+
+1. Download [balenaEtcher](https://etcher.balena.io/) for your current operating system and open it.
+2. Insert the USB drive and select the downloaded Ubuntu ISO in Etcher.
+3. Select the USB drive as the target. Check its name and capacity before clicking **Flash!**
+4. Wait for validation to finish, then safely eject the drive.
+
+### Install Ubuntu
+
+1. Insert the USB drive into the development machine and restart it. If the installer does not start, open the boot menu during startup (usually **F12**) and select the USB drive.
+2. Select **English**, keep the default accessibility settings, and choose **English (US)** for both the keyboard layout and variant.
+3. Stay offline during installation. Connect to the network after the first login.
+4. Choose **Install Ubuntu**, then **Interactive installation** and **Default selection**. Leave the optional proprietary software unchecked.
+
+> **Warning:** The next step erases all partitions, operating systems, and files on the selected disk. Continue only on a dedicated development machine after verifying your backup. Stop if you need to keep any existing partitions.
+
+5. Choose **Erase disk and install Ubuntu**. Verify the target disk by model and capacity. Leave **Advanced features** set to **None**.
+6. Set the username to `dev` and the computer name to `local`, both lowercase. Choose a strong, unique password and enable **Require my password to log in**.
+7. Select **Tehran** as the time zone. Review the disk and installation settings before clicking **Install**.
+8. When installation finishes, choose **Restart now**. Remove the USB drive when prompted and press **Enter**.
+
+### First login
+
+1. Sign in as `dev` and select **Next**.
+2. Select **Skip for now** on the Ubuntu Pro screen.
+3. Choose **No, don't share system data**, then select **Finish**.
 
 ---
 
