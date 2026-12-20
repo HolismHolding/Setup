@@ -81,43 +81,36 @@ Log out, log back in, and retry `docker ps`.
 
 The [docker group](https://docs.docker.com/engine/install/linux-postinstall/) grants root-level access.
 
-- Git
-    - Generate keys and add your public key to GitHub
-        - Open terminal
-        - `ssh-keygen -t ed25519 -C "your-email"`
-        - Enter 3 times
-            - Accept default filename
-            - Empty password
-            - Empty password, again
-        - GitHub
-            - Settings
-            - SSH and GPG keys
-            - New SSH Key
-            - `cat ~/.ssh/id_ed25519.pub`
-            - Copy/paste your public key there
-            - New SSH Key
-            - This time, select the `Signing Key` from the drop down (Key type)
-            - Copy/paste your public key there
-        - Run `ssh -T git@github.com` to test the connection
-    - Introduce yourself to git
-        - `git config --global user.email "your-email-of-github-here"`
-        - `git config --global user.name "your name here"`
-    - Add your PAT token to /LocalSecrets/GitHubAccessToken
-        - `sudo mkdir /LocalSecrets`
-        - `sudo chmod 777 /LocalSecrets`
-        - Go to github.com
-        - Profile
-        - Settings
-        - Developer settings
-        - Personal access tokens
-        - Generate new token (classic)
-        - Note => RepositoryCloningToken
-        - Expiration => No expiration
-        - Scope => repo (full)
-        - Copy your PAT
-        - `micro /LocalSecrets/GitHubAccessToken`
-        - Paste it
-        - Save it
+## Git
+
+### SSH key
+
+1. If you don't already have `~/.ssh/id_ed25519`, run `ssh-keygen -t ed25519 -C "your-email"`. Accept the default path and choose a passphrase.
+2. Run `cat ~/.ssh/id_ed25519.pub` and copy the public key.
+3. Add it twice in [GitHub SSH settings](https://github.com/settings/keys), once as an **Authentication Key** and once as a **Signing Key**.
+4. Run `ssh -T git@github.com` and check the username in the reply.
+
+### Git identity
+
+```bash
+git config --global user.email "your-github-email"
+git config --global user.name "Your Name"
+```
+
+### GitHub token for Clone
+
+1. Create a [classic token](https://github.com/settings/tokens/new) named `RepositoryCloningToken` with the `repo` scope. Set an expiration date.
+2. Open the token file as `dev`.
+
+```bash
+sudo mkdir -p /LocalSecrets
+sudo chmod 777 /LocalSecrets
+touch /LocalSecrets/GitHubAccessToken
+chmod 600 /LocalSecrets/GitHubAccessToken
+micro /LocalSecrets/GitHubAccessToken
+```
+
+3. Paste only the token and save.
 
 - Chrome
     - Do not send crash reports
