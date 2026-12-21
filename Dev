@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -euo pipefail
+set -uo pipefail
 
 readonly red=$(tput setaf 1)
 readonly green=$(tput setaf 2)
@@ -28,14 +28,15 @@ Install() {
 
     Info "Installing $commandName ..."
 
-    if [[ -n "$secondArg" ]]; then
-        if declare -f "$secondArg" &>/dev/null; then
-            "$secondArg" || Error "Failed to install $commandName"
-        else
-            sudo apt-get install -y "$secondArg" || Error "Failed to install $commandName"
-        fi
+    if [[ -n "$secondArg" ]] && declare -f "$secondArg" &>/dev/null; then
+        "$secondArg"
     else
-        sudo apt-get install -y "$commandName" || Error "Failed to install $commandName"
+        sudo apt-get install -y "${secondArg:-$commandName}"
+    fi
+
+    if [[ $? -ne 0 ]] || ! command -v "$commandName" &>/dev/null; then
+        Error "Failed to install $commandName"
+        return 1
     fi
 
     Success "Installed $commandName"
@@ -54,19 +55,19 @@ function ConfigureApt()
 
 function InstallChrome() {
     Info "Installing Google Chrome"
-    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg
-    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list > /dev/null
-    sudo apt-get update
+    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg || return 1
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list > /dev/null || return 1
+    sudo apt-get update || return 1
     sudo apt-get install -y google-chrome-stable
 }
 
 function InstallVsCode() {
-    wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > packages.microsoft.gpg
-    sudo install -o root -g root -m 644 packages.microsoft.gpg /etc/apt/trusted.gpg.d/
-    sudo sh -c 'echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/trusted.gpg.d/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" > /etc/apt/sources.list.d/vscode.list'
+    wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > packages.microsoft.gpg || return 1
+    sudo install -o root -g root -m 644 packages.microsoft.gpg /etc/apt/trusted.gpg.d/ || return 1
+    sudo sh -c 'echo "deb [arch=amd64,arm64,armhf signed-by=/etc/apt/trusted.gpg.d/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" > /etc/apt/sources.list.d/vscode.list' || return 1
     rm -f packages.microsoft.gpg
 
-    sudo apt-get update
+    sudo apt-get update || return 1
     sudo apt-get install -y apt-transport-https code
 }
 
@@ -109,13 +110,13 @@ InstallAzCopy() (
     fi
 
     local tmp
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d) || return 1
     trap 'rm -rf -- "$tmp"' EXIT
     curl -fsSL --retry 2 https://aka.ms/downloadazcopy-v10-linux |
-        tar -xzO --wildcards 'azcopy_linux_amd64_*/azcopy' > "$tmp/azcopy"
-    chmod 0755 "$tmp/azcopy"
-    "$tmp/azcopy" --version
-    sudo install -m 0755 "$tmp/azcopy" /usr/local/bin/azcopy
+        tar -xzO --wildcards 'azcopy_linux_amd64_*/azcopy' > "$tmp/azcopy" || return 1
+    chmod 0755 "$tmp/azcopy" || return 1
+    "$tmp/azcopy" --version || return 1
+    sudo install -m 0755 "$tmp/azcopy" /usr/local/bin/azcopy || return 1
     Success "Installed AzCopy"
 )
 
@@ -138,16 +139,16 @@ function InstallRclone() {
 }
 
 function InstallGit() {
-    sudo apt-get install -y git
+    sudo apt-get install -y git || return 1
     git config --global init.defaultBranch main
 }
 
 function InstallGitHubCli() {
-    sudo mkdir -p -m 755 /etc/apt/keyrings
-    wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null
-    sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
-    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-    sudo apt-get update
+    sudo mkdir -p -m 755 /etc/apt/keyrings || return 1
+    wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null || return 1
+    sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg || return 1
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null || return 1
+    sudo apt-get update || return 1
     sudo apt-get install -y gh
 }
 
@@ -247,7 +248,7 @@ InstallDocker() (
 
 function InstallNode() {
     Info "Node here"
-    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash - || return 1
     sudo apt-get install -y --no-install-recommends nodejs
 }
 
@@ -258,16 +259,16 @@ InstallRustDesk() (
     fi
 
     local tmp url digest
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d) || return 1
     trap 'rm -rf -- "$tmp"' EXIT
     curl -fsSL --retry 2 https://api.github.com/repos/rustdesk/rustdesk/releases/latest |
         jq -er '.assets[] | select(.name | test("^rustdesk-[0-9.-]+-x86_64[.]deb$")) |
-            [.browser_download_url, .digest] | @tsv' > "$tmp/asset"
-    read -r url digest < "$tmp/asset"
+            [.browser_download_url, .digest] | @tsv' > "$tmp/asset" || return 1
+    read -r url digest < "$tmp/asset" || return 1
     [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { Error "Missing RustDesk checksum"; return 1; }
-    curl -fsSL --retry 2 "$url" -o "$tmp/rustdesk.deb"
-    echo "${digest#sha256:}  $tmp/rustdesk.deb" | sha256sum --check
-    sudo apt-get install -y "$tmp/rustdesk.deb"
+    curl -fsSL --retry 2 "$url" -o "$tmp/rustdesk.deb" || return 1
+    echo "${digest#sha256:}  $tmp/rustdesk.deb" | sha256sum --check || return 1
+    sudo apt-get install -y "$tmp/rustdesk.deb" || return 1
     Success "Installed RustDesk"
 )
 
@@ -276,9 +277,9 @@ function InstallAnydesk() {
     sudo rm -f /etc/apt/sources.list.d/anydesk.list
     sudo rm -f /usr/share/keyrings/anydesk.gpg
     sudo rm -f /usr/share/keyrings/anydesk-archive-keyring.gpg
-    curl -fsSL https://keys.anydesk.com/repos/DEB-GPG-KEY | gpg --dearmor | sudo tee /usr/share/keyrings/anydesk-archive-keyring.gpg > /dev/null
-    echo "deb [signed-by=/usr/share/keyrings/anydesk-archive-keyring.gpg] http://deb.anydesk.com/ all main" | sudo tee /etc/apt/sources.list.d/anydesk.list > /dev/null
-    sudo apt-get -o Acquire::ForceIPv4=true update
+    curl -fsSL https://keys.anydesk.com/repos/DEB-GPG-KEY | gpg --dearmor | sudo tee /usr/share/keyrings/anydesk-archive-keyring.gpg > /dev/null || return 1
+    echo "deb [signed-by=/usr/share/keyrings/anydesk-archive-keyring.gpg] http://deb.anydesk.com/ all main" | sudo tee /etc/apt/sources.list.d/anydesk.list > /dev/null || return 1
+    sudo apt-get -o Acquire::ForceIPv4=true update || return 1
     sudo apt-get install -y anydesk
 }
 
@@ -287,13 +288,13 @@ function InstallMkcert() {
         Success "mkcert $Check"
         return
     fi
-    sudo apt-get install -y mkcert libnss3-tools
+    sudo apt-get install -y mkcert libnss3-tools || return 1
     mkcert -install
 }
 
 function InstallMicro() {
     sudo chmod -R 777 --preserve-root /usr/local/bin
-    cd /usr/local/bin
+    cd /usr/local/bin || return 1
     sudo curl https://getmic.ro | bash
 }
 
@@ -305,17 +306,17 @@ InstallBeyondCompare() (
 
     # Stay on the existing major release. The package registers its own APT source.
     local tmp base=https://www.scootersoftware.com
-    tmp=$(mktemp -d)
+    tmp=$(mktemp -d) || return 1
     trap 'rm -rf -- "$tmp"' EXIT
-    cd "$tmp"
-    curl -fsSL --retry 2 "$base/DEB-GPG-KEY-scootersoftware.asc" -o key.asc
-    echo "deb [signed-by=$tmp/key.asc] $base/ bcompare4 non-free" > bc.list
-    mkdir -p lists/partial
+    cd "$tmp" || return 1
+    curl -fsSL --retry 2 "$base/DEB-GPG-KEY-scootersoftware.asc" -o key.asc || return 1
+    echo "deb [signed-by=$tmp/key.asc] $base/ bcompare4 non-free" > bc.list || return 1
+    mkdir -p lists/partial || return 1
     local -a options=(-o Dir::Etc::sourcelist="$tmp/bc.list" -o Dir::Etc::sourceparts=-
                       -o Dir::State::lists="$tmp/lists" -o Dir::Cache="$tmp")
-    apt-get "${options[@]}" --error-on=any update
-    apt-get "${options[@]}" download bcompare
-    sudo apt-get install -y ./bcompare_*.deb
+    apt-get "${options[@]}" --error-on=any update || return 1
+    apt-get "${options[@]}" download bcompare || return 1
+    sudo apt-get install -y ./bcompare_*.deb || return 1
     Success "Installed Beyond Compare"
 )
 
@@ -367,8 +368,8 @@ InstallDnsmasq() {
 }
 
 InstallSafeEye() {
-    sudo add-apt-repository ppa:safeeyes-team/safeeyes -y
-    sudo apt-get update
+    sudo add-apt-repository ppa:safeeyes-team/safeeyes -y || return 1
+    sudo apt-get update || return 1
     sudo apt-get install safeeyes -y
 }
 
@@ -448,15 +449,15 @@ DownloadVsix() (
 
     if [[ $id == csharp ]]; then
         version=$(curl -fsSL --retry 2 https://api.github.com/repos/dotnet/vscode-csharp/releases/latest |
-            jq -er '.tag_name | ltrimstr("v")')
+            jq -er '.tag_name | ltrimstr("v")') || return 1
         platform="?targetPlatform=linux-x64"
     fi
-    tmp=$(mktemp "$file.XXXXXX")
+    tmp=$(mktemp "$file.XXXXXX") || return 1
     trap 'rm -f -- "$tmp"' EXIT
-    curl --http1.1 -fsSL --retry 2 --compressed "$base/$id/$version/vspackage$platform" -o "$tmp"
+    curl --http1.1 -fsSL --retry 2 --compressed "$base/$id/$version/vspackage$platform" -o "$tmp" || return 1
     ValidVsix "$tmp" "$id" || { Error "Invalid extension package: $id"; return 1; }
-    chmod 777 "$tmp"
-    mv -T "$tmp" "$file"
+    chmod 777 "$tmp" || return 1
+    mv -T "$tmp" "$file" || return 1
     Success "Downloaded $id"
 )
 
@@ -733,7 +734,7 @@ InstallVsCodeExtensionRemoteContainers
 InstallVsCodeExtensionCodeSpellChecker
 Install git InstallGit
 Install gh InstallGitHubCli
-InstallDocker || { Error "Docker setup failed"; exit 1; }
+InstallDocker
 Install jq
 InstallRustDesk
 Install anydesk InstallAnydesk
@@ -799,5 +800,4 @@ ConfigureRepositories
 # PullImages
 # SetDockerPermissions
 # Warning "IMPORTANT => RESTART YOUR SYSTEM"
-
 Divide
