@@ -17,6 +17,20 @@ Warning() { printf "${yellow}%s${reset}\n" "$*"; }
 Error() { printf "${red}%s${reset}\n" "$*" >&2; }
 Divide() { printf "\n${magenta}----------${reset}\n\n"; }
 
+SetupFailed=0
+
+RunStep() {
+    local status
+    if ( SetupFailed=0; "$@" ); then
+        return 0
+    else
+        status=$?
+    fi
+
+    Error "Setup step failed (exit $status): $*"
+    SetupFailed=1
+}
+
 Install() {
     local commandName="$1"
     local secondArg="${2:-}"
@@ -436,10 +450,11 @@ DownloadVsix() (
 )
 
 DownloadVsCodeExtensions() {
-    sudo mkdir -p /Temp/Extensions
-    sudo chmod 777 /Temp/Extensions
-    DownloadVsix csharp /Temp/Extensions/CSharp.vsix
-    DownloadVsix vscode-dotnet-runtime /Temp/Extensions/DotNetInstall.vsix
+    sudo mkdir -p /Temp/Extensions || return 1
+    sudo chmod 777 /Temp/Extensions || return 1
+    RunStep DownloadVsix csharp /Temp/Extensions/CSharp.vsix
+    RunStep DownloadVsix vscode-dotnet-runtime /Temp/Extensions/DotNetInstall.vsix
+    return "$SetupFailed"
 }
 
 function GiveAccessToRoot()
@@ -674,94 +689,101 @@ ConfigureRepositories() {
     fi
 
     local -x PATH="$PATH:$root/Commands"
-    "$root/Setup/InstallSpeedtest" || Warning "Failed to install Ookla Speedtest CLI"
-    ConfigurePythonCore
+    RunStep "$root/Setup/InstallSpeedtest"
+    RunStep ConfigurePythonCore
 
     if [[ -x "$root/Commands/ConfigVsCode" && -r "$root/Infra/VsCode/Settings.json" ]]; then
-        "$root/Commands/ConfigVsCode"
+        RunStep "$root/Commands/ConfigVsCode"
     fi
 
     if [[ ! -e "$root/Policies/.git" ]]; then
         git clone --depth 1 git@github.com:HolismHolding/Policies "$root/Policies" || return 1
     fi
-    node "$root/Policies/generateAgents.js"
+    RunStep node "$root/Policies/generateAgents.js"
+    return "$SetupFailed"
 }
 
-sudo echo ""
-cd /Temp
+
+sudo echo "" || exit 1
+cd /Temp || exit 1
 Divide
 Info "Holism Installation"
 Divide
-ConfigureApt
-Install curl
-Install google-chrome InstallChrome
-Install code InstallVsCode
-InstallVsCodeExtensionRemoteContainers
-InstallVsCodeExtensionCodeSpellChecker
-Install git
-git config --global init.defaultBranch main
-Install gh InstallGitHubCli
-InstallDocker
-Install jq
-InstallRustDesk
-Install anydesk InstallAnydesk
-Install simplescreenrecorder
-Install nginx
-Install telnet
-InstallMkcert
-Install micro
-Install trans translate-shell
-InstallBeyondCompare
-Install sshd openssh-server
-Install http httpie
-Install pip python3-pip
-Install nmap
-Install cloc
-Install progress
-Install rename
-Install parallel
-Install baobab
-Install dconf-editor
+RunStep ConfigureApt
+RunStep Install curl
+RunStep Install google-chrome InstallChrome
+RunStep Install code InstallVsCode
+RunStep InstallVsCodeExtensionRemoteContainers
+RunStep InstallVsCodeExtensionCodeSpellChecker
+RunStep Install git
+RunStep git config --global init.defaultBranch main
+RunStep Install gh InstallGitHubCli
+RunStep InstallDocker
+RunStep Install jq
+RunStep InstallRustDesk
+RunStep Install anydesk InstallAnydesk
+RunStep Install simplescreenrecorder
+RunStep Install nginx
+RunStep Install telnet
+RunStep InstallMkcert
+RunStep Install micro
+RunStep Install trans translate-shell
+RunStep InstallBeyondCompare
+RunStep Install sshd openssh-server
+RunStep Install http httpie
+RunStep Install pip python3-pip
+RunStep Install nmap
+RunStep Install cloc
+RunStep Install progress
+RunStep Install rename
+RunStep Install parallel
+RunStep Install baobab
+RunStep Install dconf-editor
 
 # Install dnsmasq InstallDnsmasq
-Install safeeyes InstallSafeEye
+RunStep Install safeeyes InstallSafeEye
 # Install stretchly InstallStrechly
 # Install warp-cli InstallWarp
 
 # InstallBashCompletion
-InstallInflect
-InstallHump
-InstallLineProfiler
-InstallAzCopy
-InstallAzureCli
-InstallRclone
-SetInstallationDate
+RunStep InstallInflect
+RunStep InstallHump
+RunStep InstallLineProfiler
+RunStep InstallAzCopy
+RunStep InstallAzureCli
+RunStep InstallRclone
+RunStep SetInstallationDate
 
-DownloadVsCodeExtensions
+RunStep DownloadVsCodeExtensions
 
-ConfigureNginx
-RegisterHolismCommands
+RunStep ConfigureNginx
+RunStep RegisterHolismCommands
 
-GiveAccessToRoot
+RunStep GiveAccessToRoot
 # TestGitHubAccess
-AddPersianInputSource
-SetLocaleToEnglishUs
-ConfigureKeyboard
-SetFavoriteApps
-SetChromeAsTheDefaultBrowser
-DisableWayland
-SetAppsToOpenMaximized
-PreventAutoHideTheDock
-IncreaseLimits
-PreventDimmingAndSleeping
-PreventMultiWorkspaces
-TurnOffAutomaticScreenLock
-SetThousandsSeparatorToCalculator
-SetTimeZone
-ConfigureGitToSignCommitsUsingSsh
-EnableDnd
-Install node InstallNode
-ConfigureRepositories
+RunStep AddPersianInputSource
+RunStep SetLocaleToEnglishUs
+RunStep ConfigureKeyboard
+RunStep SetFavoriteApps
+RunStep SetChromeAsTheDefaultBrowser
+RunStep DisableWayland
+RunStep SetAppsToOpenMaximized
+RunStep PreventAutoHideTheDock
+RunStep IncreaseLimits
+RunStep PreventDimmingAndSleeping
+RunStep PreventMultiWorkspaces
+RunStep TurnOffAutomaticScreenLock
+RunStep SetThousandsSeparatorToCalculator
+RunStep SetTimeZone
+RunStep ConfigureGitToSignCommitsUsingSsh
+RunStep EnableDnd
+RunStep Install node InstallNode
+RunStep ConfigureRepositories
 # PullImages
 # Warning "IMPORTANT => RESTART YOUR SYSTEM"
 Divide
+
+if (( SetupFailed )); then
+    Error "Setup finished with errors. Review the failed steps above."
+fi
+exit "$SetupFailed"
