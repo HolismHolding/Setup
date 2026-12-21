@@ -297,10 +297,27 @@ function InstallMicro() {
     sudo curl https://getmic.ro | bash
 }
 
-function InstallBeyondCompare() {
-    wget https://www.scootersoftware.com/files/bcompare-4.4.7.28397_amd64.deb
-    sudo apt-get install -y ./bcompare-4.4.7.28397_amd64.deb
-}
+InstallBeyondCompare() (
+    if command -v bcompare >/dev/null; then
+        Success "Beyond Compare $Check"
+        return
+    fi
+
+    # Stay on the existing major release. The package registers its own APT source.
+    local tmp base=https://www.scootersoftware.com
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    cd "$tmp"
+    curl -fsSL --retry 2 "$base/DEB-GPG-KEY-scootersoftware.asc" -o key.asc
+    echo "deb [signed-by=$tmp/key.asc] $base/ bcompare4 non-free" > bc.list
+    mkdir -p lists/partial
+    local -a options=(-o Dir::Etc::sourcelist="$tmp/bc.list" -o Dir::Etc::sourceparts=-
+                      -o Dir::State::lists="$tmp/lists" -o Dir::Cache="$tmp")
+    apt-get "${options[@]}" --error-on=any update
+    apt-get "${options[@]}" download bcompare
+    sudo apt-get install -y ./bcompare_*.deb
+    Success "Installed Beyond Compare"
+)
 
 function InstallBashCompletion()
 {
@@ -735,7 +752,7 @@ Install telnet
 InstallMkcert
 Install micro InstallMicro
 Install trans translate-shell
-Install bcompare InstallBeyondCompare
+InstallBeyondCompare
 Install sshd openssh-server
 Install http httpie
 Install pip python3-pip
