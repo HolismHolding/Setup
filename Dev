@@ -291,12 +291,30 @@ function InstallAnydesk() {
 }
 
 function InstallMkcert() {
-    if command -v mkcert >/dev/null; then
-        Success "mkcert $Check"
-        return
+    local caRoot
+    local nssDb="$HOME/.local/share/pki/nssdb"
+
+    if ! command -v mkcert >/dev/null; then
+        sudo apt-get install -y mkcert libnss3-tools || return 1
+    elif ! command -v certutil >/dev/null; then
+        sudo apt-get install -y libnss3-tools || return 1
     fi
-    sudo apt-get install -y mkcert libnss3-tools || return 1
-    mkcert -install
+
+    mkcert -install || return 1
+    caRoot="$(mkcert -CAROOT)" || return 1
+
+    # Chromium uses the legacy NSS database when it already exists.
+    if [[ -f "$HOME/.pki/nssdb/cert9.db" ]]; then
+        nssDb="$HOME/.pki/nssdb"
+    fi
+
+    if [[ ! -f "$nssDb/cert9.db" ]]; then
+        mkdir -p "$nssDb" || return 1
+        certutil -N -d "sql:$nssDb" --empty-password || return 1
+    fi
+
+    certutil -A -d "sql:$nssDb" -t "C,," -n "mkcert development CA" -i "$caRoot/rootCA.pem" || return 1
+    Success "mkcert $Check"
 }
 
 InstallBeyondCompare() (
