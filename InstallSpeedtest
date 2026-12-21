@@ -1,7 +1,6 @@
 #!/bin/bash
 
-set -e
-. Load
+. Load || exit 1
 set -o pipefail
 
 PortableSpeedtest="$HOME/.local/bin/ookla-speedtest"
@@ -16,21 +15,26 @@ if [[ ! -x "$PortableSpeedtest" ]]; then
     esac
 
     PortableDirectory="${PortableSpeedtest%/*}"
-    mkdir -p "$PortableDirectory"
-    TemporaryBinary="$(mktemp "$PortableDirectory/.ookla-speedtest.XXXXXXXX")"
+    mkdir -p "$PortableDirectory" || exit 1
+    TemporaryBinary="$(mktemp "$PortableDirectory/.ookla-speedtest.XXXXXXXX")" || exit 1
     trap 'if [[ -f "$TemporaryBinary" ]]; then unlink "$TemporaryBinary"; fi' EXIT
 
-    DownloadUrl="https://install.speedtest.net/app/cli/ookla-speedtest-1.2.0-linux-$Architecture.tgz"
+    if ! DownloadUrl=$(curl -fsSL --retry 2 https://www.speedtest.net/apps/cli |
+        grep -oE "https://install[.]speedtest[.]net/app/cli/ookla-speedtest-[0-9.]+-linux-$Architecture[.]tgz" |
+        sort -Vu | tail -n 1) || [[ -z "$DownloadUrl" ]]; then
+        Error "Could not find the Ookla Speedtest CLI download."
+        exit 1
+    fi
     if ! curl -fsSL --connect-timeout 10 --max-time 60 "$DownloadUrl" |
         tar -xzO speedtest > "$TemporaryBinary"; then
         Error "Could not download Ookla Speedtest CLI."
         exit 1
     fi
-    chmod 0755 "$TemporaryBinary"
+    chmod 0755 "$TemporaryBinary" || exit 1
     if ! "$TemporaryBinary" --version >/dev/null; then
         Error "Downloaded Ookla Speedtest CLI could not run."
         exit 1
     fi
-    mv -T -- "$TemporaryBinary" "$PortableSpeedtest"
+    mv -T -- "$TemporaryBinary" "$PortableSpeedtest" || exit 1
     trap - EXIT
 fi

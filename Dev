@@ -49,14 +49,17 @@ function IsFullStackDeveloper()
 
 function ConfigureApt()
 {
-    echo "Acquire::http::Timeout \"5\";" | sudo tee /etc/apt/apt.conf.d/99timeout >/dev/null 2>&1
+    echo 'Acquire::http::Timeout "30";
+Acquire::https::Timeout "30";
+Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/99timeout >/dev/null || return 1
     sudo sed -i 's/ir\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/sources.list.d/ubuntu.sources
 }
 
 function InstallChrome() {
     Info "Installing Google Chrome"
-    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg || return 1
-    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list > /dev/null || return 1
+    sudo install -d -m 0755 /etc/apt/keyrings || return 1
+    curl -fsSL --retry 2 https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --batch --yes --dearmor -o /etc/apt/keyrings/google-chrome.gpg || return 1
+    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list > /dev/null || return 1
     sudo apt-get update || return 1
     sudo apt-get install -y google-chrome-stable
 }
@@ -73,10 +76,10 @@ function InstallVsCode() {
 
 function InstallVsCodeExtensionRemoteContainers()
 {
-    if code --list-extensions | grep -q 'ms-vscode-remote.remote-containers'; then
-        timeout 50s code --install-extension ms-vscode-remote.remote-containers --force 2>&1 >/dev/null && \
+    if code --list-extensions | grep -Fx 'ms-vscode-remote.remote-containers' >/dev/null; then
+        timeout 50s code --install-extension ms-vscode-remote.remote-containers --force >/dev/null && \
         Success "Remote Containers Extension $Check" || \
-        Warning "Remote Containers Extension update timed out"
+        Warning "Failed to update Remote Containers Extension"
         return
     fi
 
@@ -89,10 +92,10 @@ function InstallVsCodeExtensionRemoteContainers()
 
 function InstallVsCodeExtensionCodeSpellChecker()
 {
-    if code --list-extensions | grep -q 'streetsidesoftware.code-spell-checker'; then
-        timeout 50s code --install-extension streetsidesoftware.code-spell-checker --force 2>&1 >/dev/null && \
+    if code --list-extensions | grep -Fx 'streetsidesoftware.code-spell-checker' >/dev/null; then
+        timeout 50s code --install-extension streetsidesoftware.code-spell-checker --force >/dev/null && \
         Success "Code Spell Checker Extension $Check" || \
-        Warning "Code Spell Checker Extension update timed out"
+        Warning "Failed to update Code Spell Checker Extension"
         return
     fi
 
@@ -136,11 +139,6 @@ function InstallRclone() {
         echo "Rclone Installing..."
         curl https://rclone.org/install.sh | sudo bash
     fi
-}
-
-function InstallGit() {
-    sudo apt-get install -y git || return 1
-    git config --global init.defaultBranch main
 }
 
 function InstallGitHubCli() {
@@ -292,12 +290,6 @@ function InstallMkcert() {
     mkcert -install
 }
 
-function InstallMicro() {
-    sudo chmod -R 777 --preserve-root /usr/local/bin
-    cd /usr/local/bin || return 1
-    sudo curl https://getmic.ro | bash
-}
-
 InstallBeyondCompare() (
     if command -v bcompare >/dev/null; then
         Success "Beyond Compare $Check"
@@ -343,21 +335,21 @@ function InstallBashCompletion()
 
 function InstallInflect()
 {
-    pip install --break-system-packages inflect 1>/dev/null 2>&1
+    pip install --break-system-packages inflect >/dev/null || return 1
 
     Success "inflect; $Check"
 }
 
 function InstallHump()
 {
-    pip install --break-system-packages pyhumps 1>/dev/null 2>&1
+    pip install --break-system-packages pyhumps >/dev/null || return 1
 
     Success "pyhumps; $Check"
 }
 
 function InstallLineProfiler()
 {
-    sudo apt install python3-line-profiler 1>/dev/null 2>&1
+    sudo apt-get install -y python3-line-profiler
 }
 
 InstallDnsmasq() {
@@ -400,30 +392,17 @@ function ConfigureNginx()
 
 function RegisterHolismCommands()
 {
-    if ( grep -nr HolismHolding /etc/bash.bashrc 1>/dev/null ); then
+    if ( grep -Fx 'PATH="${PATH}:/HolismHolding/Commands"' /etc/bash.bashrc 1>/dev/null ); then
         Success "Holism commands $Check"
         return;
     fi
 
     Info "Registering Holism Commands ..."
 
-    sudo chmod 777 --preserve-root /etc/bash.bashrc
-    sudo echo 'PATH="${PATH}:/HolismHolding/Commands"' >> /etc/bash.bashrc
+    sudo chmod 777 --preserve-root /etc/bash.bashrc || return 1
+    echo 'PATH="${PATH}:/HolismHolding/Commands"' | sudo tee -a /etc/bash.bashrc >/dev/null || return 1
 
     Success "Registered Holism Commands"
-}
-
-function SetDockerPermissions()
-{
-    Info "Setting docker permissions ... "
-
-    sudo gpasswd -a $USER docker
-    newgrp docker
-    sudo groupadd docker
-    sudo usermod -aG docker ${USER}
-    sudo usermod -aG docker $USER
-
-    Success "Set docker permissions"
 }
 
 ValidVsix() {
@@ -503,14 +482,14 @@ function AddPersianInputSource()
 
 function SetLocaleToEnglishUs()
 {
-    if [[ $( locale | grep LANG=en_US.UTF-8 ) ]] && [[ $( gsettings get org.gnome.system.locale region ) == 'en_US.UTF-8' ]]; then
+    if [[ "$(locale | grep '^LANG=')" == "LANG=en_US.UTF-8" ]] && [[ "$(gsettings get org.gnome.system.locale region)" == "'en_US.UTF-8'" ]]; then
         Success "US English locale $Check"
         return;
     fi
 
-    sudo update-locale LANG=en_US.UTF-8
-    gsettings set org.gnome.system.locale region 'en_US.UTF-8'
-    dbus-send --print-reply --system --dest=org.freedesktop.Accounts /org/freedesktop/Accounts/User$UID org.freedesktop.Accounts.User.SetFormatsLocale string:'en_US.UTF-8' 1>/dev/null
+    sudo update-locale LANG=en_US.UTF-8 || return 1
+    gsettings set org.gnome.system.locale region 'en_US.UTF-8' || return 1
+    dbus-send --print-reply --system --dest=org.freedesktop.Accounts /org/freedesktop/Accounts/User$UID org.freedesktop.Accounts.User.SetFormatsLocale string:'en_US.UTF-8' 1>/dev/null || return 1
 
     Success "Set locale to US English"
 }
@@ -538,9 +517,7 @@ function SetChromeAsTheDefaultBrowser()
 
 function DisableWayland()
 {
-    sudo sed -i 's/#\s*WaylandEnable\s*=.*$/WaylandEnable=false/g' /etc/gdm3/custom.conf
-    sudo sed -i 's/#\s*AutomaticLoginEnable\s*=.*$/AutomaticLoginEnable=true/g' /etc/gdm3/custom.conf
-    sudo sed -i 's/#\s*AutomaticLogin\s*=.*$/AutomaticLogin=$USERNAME/g' /etc/gdm3/custom.conf
+    sudo sed -i -E 's/^[[:space:]]*#?[[:space:]]*WaylandEnable[[:space:]]*=.*$/WaylandEnable=false/' /etc/gdm3/custom.conf || return 1
 
     Success "Disabled Wayland"
 }
@@ -550,21 +527,21 @@ function SetAppsToOpenMaximized()
     if ( which devilspie2 1>/dev/null ); then
         Success "devilspie2 $Check"
     else
-        sudo apt install devilspie2 -y
+        sudo apt install devilspie2 -y || return 1
     fi
 
-    mkdir -p ~/.config/devilspie2
+    mkdir -p ~/.config/devilspie2 || return 1
 
     if [ ! -s ~/.config/devilspie2/maximize.lua ]; then
-        wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Maximize -O ~/.config/devilspie2/maximize.lua
+        wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Maximize -O ~/.config/devilspie2/maximize.lua.tmp &&
+            mv ~/.config/devilspie2/maximize.lua.tmp ~/.config/devilspie2/maximize.lua || return 1
     fi
 
-    if [ ! -d ~/.config/autostart ]; then
-        mkdir ~/.config/autostart
-    fi
+    mkdir -p ~/.config/autostart || return 1
 
     if [ ! -s ~/.config/autostart/devilspie2.desktop ]; then
-        wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Autostart -O ~/.config/autostart/devilspie2.desktop
+        wget https://raw.githubusercontent.com/HolismHolding/Setup/main/Autostart -O ~/.config/autostart/devilspie2.desktop.tmp &&
+            mv ~/.config/autostart/devilspie2.desktop.tmp ~/.config/autostart/devilspie2.desktop || return 1
     fi
 
     Success "Configured apps to be opened maximized"
@@ -675,9 +652,9 @@ function SetInstallationDate() {
 
 ConfigurePythonCore() {
     scriptsPath="/HolismHolding/Scripts/Python"
-    sitePackages=$(python3 -m site --user-site)
-    mkdir -p "$sitePackages"
-    echo "$scriptsPath" > "$sitePackages/holism.pth"
+    sitePackages=$(python3 -m site --user-site) || return 1
+    mkdir -p "$sitePackages" || return 1
+    echo "$scriptsPath" > "$sitePackages/holism.pth" || return 1
     Success "Configured Python core path"
 }
 
@@ -689,12 +666,9 @@ DisableKineticScrolling() {
     gsettings set org.gnome.desktop.peripherals.touchpad kinetic-scrolling false
 }
 
-ConfigureDockerForUser() {
-    sudo mkdir -p ~/.docker
-    sudo chown -R $(whoami):$(whoami) ~/.docker
-}
-
 ConfigureGitToSignCommitsUsingSsh() {
+    [[ -f ~/.ssh/id_ed25519 ]] || return 0
+
     git config --global commit.gpgsign true
     git config --global gpg.format ssh
     git config --global user.signingkey ~/.ssh/id_ed25519
@@ -716,7 +690,7 @@ ConfigureRepositories() {
     fi
 
     if [[ ! -e "$root/Policies/.git" ]]; then
-        git clone --depth 1 git@github.com:HolismHolding/Policies "$root/Policies"
+        git clone --depth 1 git@github.com:HolismHolding/Policies "$root/Policies" || return 1
     fi
     node "$root/Policies/generateAgents.js"
 }
@@ -732,7 +706,8 @@ Install google-chrome InstallChrome
 Install code InstallVsCode
 InstallVsCodeExtensionRemoteContainers
 InstallVsCodeExtensionCodeSpellChecker
-Install git InstallGit
+Install git
+git config --global init.defaultBranch main
 Install gh InstallGitHubCli
 InstallDocker
 Install jq
@@ -742,7 +717,7 @@ Install simplescreenrecorder
 Install nginx
 Install telnet
 InstallMkcert
-Install micro InstallMicro
+Install micro
 Install trans translate-shell
 InstallBeyondCompare
 Install sshd openssh-server
@@ -798,6 +773,5 @@ EnableDnd
 Install node InstallNode
 ConfigureRepositories
 # PullImages
-# SetDockerPermissions
 # Warning "IMPORTANT => RESTART YOUR SYSTEM"
 Divide
