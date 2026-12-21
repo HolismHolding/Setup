@@ -102,18 +102,22 @@ function InstallVsCodeExtensionCodeSpellChecker()
     Warning "Failed to install Code Spell Checker Extension"
 }
 
-InstallAzCopy() {
-    if command -v azcopy >/dev/null 2>&1; then
+InstallAzCopy() (
+    if command -v azcopy >/dev/null && azcopy --version >/dev/null; then
         Success "AzCopy $Check"
-    else
-        curl -sSL -O https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
-        sudo dpkg -i packages-microsoft-prod.deb
-        sudo rm packages-microsoft-prod.deb
-        sudo apt-get update
-        sudo apt-get install -y azcopy || Error "Failed to install AzCopy"
-        Success "Installed AzCopy"
+        return
     fi
-}
+
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    curl -fsSL --retry 2 https://aka.ms/downloadazcopy-v10-linux |
+        tar -xzO --wildcards 'azcopy_linux_amd64_*/azcopy' > "$tmp/azcopy"
+    chmod 0755 "$tmp/azcopy"
+    "$tmp/azcopy" --version
+    sudo install -m 0755 "$tmp/azcopy" /usr/local/bin/azcopy
+    Success "Installed AzCopy"
+)
 
 function InstallAzureCli() {
     if command -v az >/dev/null 2>&1; then
