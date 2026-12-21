@@ -251,12 +251,25 @@ function InstallNode() {
     sudo apt-get install -y --no-install-recommends nodejs
 }
 
-function InstallRustDesk() {
-    wget https://github.com/rustdesk/rustdesk/releases/download/1.2.3-2/rustdesk-1.2.3-2-x86_64.deb -O /Temp/RustDesk.deb
-    sudo chmod +x /Temp/RustDesk.deb
-    sudo apt-get install -y /Temp/RustDesk.deb
-    sudo rm -f /Temp/RustDesk.deb
-}
+InstallRustDesk() (
+    if command -v rustdesk >/dev/null; then
+        Success "RustDesk $Check"
+        return
+    fi
+
+    local tmp url digest
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    curl -fsSL --retry 2 https://api.github.com/repos/rustdesk/rustdesk/releases/latest |
+        jq -er '.assets[] | select(.name | test("^rustdesk-[0-9.-]+-x86_64[.]deb$")) |
+            [.browser_download_url, .digest] | @tsv' > "$tmp/asset"
+    read -r url digest < "$tmp/asset"
+    [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { Error "Missing RustDesk checksum"; return 1; }
+    curl -fsSL --retry 2 "$url" -o "$tmp/rustdesk.deb"
+    echo "${digest#sha256:}  $tmp/rustdesk.deb" | sha256sum --check
+    sudo apt-get install -y "$tmp/rustdesk.deb"
+    Success "Installed RustDesk"
+)
 
 function InstallAnydesk() {
     sudo rm -f /etc/apt/sources.list.d/anydesk-stable.list
@@ -712,7 +725,8 @@ InstallVsCodeExtensionCodeSpellChecker
 Install git InstallGit
 Install gh InstallGitHubCli
 InstallDocker || { Error "Docker setup failed"; exit 1; }
-Install rustdesk InstallRustDesk
+Install jq
+InstallRustDesk
 Install anydesk InstallAnydesk
 Install simplescreenrecorder
 Install nginx
@@ -725,7 +739,6 @@ Install sshd openssh-server
 Install http httpie
 Install pip python3-pip
 Install nmap
-Install jq
 Install cloc
 Install progress
 Install rename
