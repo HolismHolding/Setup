@@ -77,7 +77,7 @@ sudo groupadd -f docker
 sudo usermod -aG docker "$USER"
 ```
 
-Log out, log back in, and retry `docker ps`.
+After running both commands, log out of Ubuntu and log back in (or reboot). Check that `id -nG` includes `docker`, then retry `docker ps`.
 
 The [docker group](https://docs.docker.com/engine/install/linux-postinstall/) grants root-level access.
 
