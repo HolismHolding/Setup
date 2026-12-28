@@ -347,7 +347,6 @@ function InstallBashCompletion()
 
     if [ -f /etc/profile.d/bash_completion.sh ]; then
         Success "BashCompletion $Check"
-        UpdateBashCompletion
         return;
     fi
 
