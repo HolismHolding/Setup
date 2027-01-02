@@ -300,7 +300,7 @@ function InstallMkcert() {
         sudo apt-get install -y libnss3-tools || return 1
     fi
 
-    mkcert -install || return 1
+    mkcert -install 2>&1 | sed -u '/^The local CA is already installed in .* trust store!/d; /^$/d' >&2 || return 1
     caRoot="$(mkcert -CAROOT)" || return 1
 
     # Chromium uses the legacy NSS database when it already exists.
@@ -363,19 +363,22 @@ function InstallInflect()
 {
     pip install --break-system-packages inflect >/dev/null || return 1
 
-    Success "inflect; $Check"
+    Success "inflect $Check"
 }
 
 function InstallHump()
 {
     pip install --break-system-packages pyhumps >/dev/null || return 1
 
-    Success "pyhumps; $Check"
+    Success "pyhumps $Check"
 }
 
 function InstallLineProfiler()
 {
-    sudo apt-get install -y python3-line-profiler
+    if [[ "$(dpkg-query -W -f='${db:Status-Status}' python3-line-profiler 2>/dev/null)" != installed ]]; then
+        sudo apt-get install -y python3-line-profiler || return 1
+    fi
+    Success "python3-line-profiler $Check"
 }
 
 InstallDnsmasq() {
